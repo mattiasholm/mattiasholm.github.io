@@ -1,6 +1,9 @@
 .toggle {
   display: flex;
-  justify-content: flex-end;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2rem;
   margin-bottom: 1rem;
 }
 
@@ -24,6 +27,10 @@
   line-height: 1;
 }
 
+.toggle .toggleButton {
+  flex: none;
+}
+
 @media (hover: hover) {
   .toggle .toggleButton:hover,
   .player .tuningButton:not(:disabled):hover {
@@ -34,7 +41,7 @@
 .scroll {
   overflow-x: auto;
   border: 1px solid var(--ifm-color-emphasis-300);
-  border-radius: var(--ifm-pre-border-radius);
+  border-radius: 20px;
 }
 
 .music {
@@ -43,9 +50,11 @@
   color: #000;
 }
 
-.abc {
+pre.abc {
   background-color: var(--ifm-color-emphasis-100);
   border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: 20px;
+  margin-bottom: 0;
 }
 
 .abc code {
@@ -54,10 +63,11 @@
 
 .player {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
-  margin-top: 1rem;
+  min-width: 0;
 }
 
 .player .playButton {

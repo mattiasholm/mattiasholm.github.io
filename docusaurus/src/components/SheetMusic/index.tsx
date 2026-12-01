@@ -62,6 +62,7 @@ export default function SheetMusic({ abc }: { abc: string }) {
   return (
     <>
       <div className={styles.toggle}>
+        <TunePlayer abc={abc} />
         <button
           type='button'
           className={`clean-btn ${styles.toggleButton}`}
@@ -77,7 +78,6 @@ export default function SheetMusic({ abc }: { abc: string }) {
         <div ref={musicRef} className={styles.music} />
       </div>
       {showAbc && <pre className={styles.abc}><code>{abc}</code></pre>}
-      <TunePlayer abc={abc} />
     </>
   );
 }
