@@ -1,0 +1,46 @@
+.toggle {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 1rem;
+}
+
+.toggle .toggleButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--ifm-color-emphasis-400);
+  border-radius: 50%;
+  background: var(--ifm-color-emphasis-100);
+  color: var(--ifm-font-color-base);
+  font-size: 0.625rem;
+  font-weight: bold;
+}
+
+.note {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+@media (hover: hover) {
+  .toggle .toggleButton:hover {
+    background: var(--ifm-color-emphasis-200);
+  }
+}
+
+.scroll {
+  overflow-x: auto;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: var(--ifm-pre-border-radius);
+}
+
+.music {
+  min-width: 550px;
+  background: #fff;
+  color: #000;
+}
+
+.abc code {
+  white-space: pre-wrap;
+}

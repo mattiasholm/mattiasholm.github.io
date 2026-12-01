@@ -214,7 +214,7 @@ function createTunesGeneratorPlugin() {
           const encodedFile = encodeURIComponent(file);
 
           const markdown = interpolate(template, {
-            ABC_CONTENT: abcContent,
+            ABC_JSON: JSON.stringify(abcContent),
             DOWNLOAD_URL: `/tunes/${encodedCategory}/${encodedFile}`,
           });
 
