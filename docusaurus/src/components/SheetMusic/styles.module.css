@@ -4,7 +4,8 @@
   margin-bottom: 1rem;
 }
 
-.toggle .toggleButton {
+.toggle .toggleButton,
+.player .tuningButton {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -24,7 +25,8 @@
 }
 
 @media (hover: hover) {
-  .toggle .toggleButton:hover {
+  .toggle .toggleButton:hover,
+  .player .tuningButton:not(:disabled):hover {
     background: var(--ifm-color-emphasis-200);
   }
 }
@@ -41,6 +43,37 @@
   color: #000;
 }
 
+.abc {
+  background-color: var(--ifm-color-emphasis-100);
+  border: 1px solid var(--ifm-color-emphasis-200);
+}
+
 .abc code {
   white-space: pre-wrap;
+}
+
+.player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.player .playButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+
+.player .tuningButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.player input[type='range'] {
+  width: 120px;
 }

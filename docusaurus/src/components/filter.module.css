@@ -55,7 +55,7 @@
   margin-top: 0.25rem;
 }
 
-.rangeFilter input[type='range'] {
+.rangeSlider {
   --range-color: var(--ifm-color-primary);
   appearance: none;
   width: 100%;
@@ -69,13 +69,13 @@
   cursor: pointer;
 }
 
-.rangeFilter input[type='range']:disabled {
+.rangeSlider:disabled {
   --range-color: var(--ifm-color-emphasis-500);
   background-image: none;
   cursor: not-allowed;
 }
 
-.rangeFilter input[type='range']::-webkit-slider-thumb {
+.rangeSlider::-webkit-slider-thumb {
   appearance: none;
   box-sizing: border-box;
   width: 1rem;
@@ -85,7 +85,7 @@
   background: var(--range-color);
 }
 
-.rangeFilter input[type='range']::-moz-range-thumb {
+.rangeSlider::-moz-range-thumb {
   box-sizing: border-box;
   width: 1rem;
   height: 1rem;
@@ -94,15 +94,15 @@
   background: var(--range-color);
 }
 
-.rangeFilter input[type='range']::-moz-range-track {
+.rangeSlider::-moz-range-track {
   background: transparent;
 }
 
-.rangeFilter input[type='range']:enabled:is(:hover, :active, :focus-visible)::-webkit-slider-thumb {
+.rangeSlider:enabled:is(:hover, :active, :focus-visible)::-webkit-slider-thumb {
   border-color: #fff;
 }
 
-.rangeFilter input[type='range']:enabled:is(:hover, :active, :focus-visible)::-moz-range-thumb {
+.rangeSlider:enabled:is(:hover, :active, :focus-visible)::-moz-range-thumb {
   border-color: #fff;
 }
 

@@ -39,6 +39,7 @@ function RangeFilter({ legend, label, min, max, step, value, onChange, onCommit 
         Min: {value[0]}
         <input
           type='range'
+          className={styles.rangeSlider}
           min={min}
           max={max}
           step={step}
@@ -55,6 +56,7 @@ function RangeFilter({ legend, label, min, max, step, value, onChange, onCommit 
         Max: {value[1]}
         <input
           type='range'
+          className={styles.rangeSlider}
           min={min}
           max={max}
           step={step}

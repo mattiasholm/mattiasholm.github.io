@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import TunePlayer from './TunePlayer';
 import styles from './styles.module.css';
 
 const viewStorageKey = 'tunes-view';
@@ -76,6 +77,7 @@ export default function SheetMusic({ abc }: { abc: string }) {
         <div ref={musicRef} className={styles.music} />
       </div>
       {showAbc && <pre className={styles.abc}><code>{abc}</code></pre>}
+      <TunePlayer abc={abc} />
     </>
   );
 }
