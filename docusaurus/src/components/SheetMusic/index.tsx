@@ -75,7 +75,9 @@ export default function SheetMusic({ abc }: { abc: string }) {
       </div>
       {error && !showAbc && <p role='alert'>Unable to display sheet music.</p>}
       <div className={styles.scroll} hidden={showAbc}>
-        <div ref={musicRef} className={styles.music} />
+        <div className={styles.music}>
+          <div ref={musicRef} />
+        </div>
       </div>
       {showAbc && <pre className={styles.abc}><code>{abc}</code></pre>}
     </>
