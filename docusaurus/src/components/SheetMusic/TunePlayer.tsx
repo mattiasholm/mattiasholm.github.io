@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { MidiBuffer, TuneObject } from 'abcjs';
+import type { MidiBuffer, NoteTimingEvent, TuneObject } from 'abcjs';
 import filterStyles from '../filter.module.css';
 import styles from './styles.module.css';
 
 type Abcjs = typeof import('abcjs');
 type PlayerStatus = 'loading' | 'ready' | 'playing' | 'error';
+export type MeasureBounds = { left: number; right: number; line?: number };
 
 const acousticGuitarSteel = 25;
 const tuningStorageKey = 'tunes-tuning';
@@ -13,15 +14,65 @@ function hasAudioSessionType(session: unknown): session is { type: string } {
   return !!session && typeof session === 'object' && 'type' in session && typeof session.type === 'string';
 }
 
-export default function TunePlayer({ abc }: { abc: string }) {
+function getNextMeasure(timings: NoteTimingEvent[], event: NoteTimingEvent): MeasureBounds | undefined {
+  const index = timings.indexOf(event);
+  if (index < 0) {
+    return;
+  }
+  let measureNumber: number | undefined;
+  let line: number | undefined;
+  let started = false;
+  let left = Infinity;
+  let right = -Infinity;
+  for (let i = index + 1; i < timings.length; i++) {
+    const next = timings[i];
+    if (next.type !== 'event') {
+      continue;
+    }
+    if (!started) {
+      if (!next.measureStart && next.measureNumber === event.measureNumber) {
+        continue;
+      }
+      started = true;
+      measureNumber = next.measureNumber;
+      line = next.line;
+    } else if (next.measureStart || next.measureNumber !== measureNumber || next.line !== line) {
+      break;
+    }
+    if (next.left != null) {
+      left = Math.min(left, next.left);
+      right = Math.max(right, next.left + (next.width ?? 0));
+    }
+  }
+  return Number.isFinite(left) ? { left, right, line } : undefined;
+}
+
+export default function TunePlayer({ abc, visualTune, onPlaybackEvent, onPlaybackStop }: {
+  abc: string;
+  visualTune: TuneObject | null;
+  onPlaybackEvent: (event: NoteTimingEvent | null, nextLine?: NoteTimingEvent, nextMeasure?: MeasureBounds) => void;
+  onPlaybackStop: () => void;
+}) {
   const [status, setStatus] = useState<PlayerStatus>('loading');
   const [speed, setSpeed] = useState(100);
   const [tuneUp, setTuneUp] = useState(false);
   const libraryRef = useRef<Abcjs | null>(null);
   const tuneRef = useRef<TuneObject | null>(null);
+  const visualTuneRef = useRef(visualTune);
   const synthRef = useRef<MidiBuffer | null>(null);
+  const timingRef = useRef<InstanceType<Abcjs['TimingCallbacks']> | null>(null);
   const operationRef = useRef(0);
   const audioSessionRef = useRef<{ session: { type: string }; previousType: string } | null>(null);
+
+  useEffect(() => {
+    visualTuneRef.current = visualTune;
+  }, [visualTune]);
+
+  const stopTiming = () => {
+    timingRef.current?.stop();
+    timingRef.current = null;
+    onPlaybackEvent(null);
+  };
 
   const restoreAudioSession = () => {
     const saved = audioSessionRef.current;
@@ -73,6 +124,7 @@ export default function TunePlayer({ abc }: { abc: string }) {
     return () => {
       cancelled = true;
       operationRef.current += 1;
+      stopTiming();
       synthRef.current?.stop();
       synthRef.current = null;
       restoreAudioSession();
@@ -83,10 +135,12 @@ export default function TunePlayer({ abc }: { abc: string }) {
 
   const stop = () => {
     operationRef.current += 1;
+    stopTiming();
     synthRef.current?.stop();
     synthRef.current = null;
     restoreAudioSession();
     setStatus('ready');
+    onPlaybackStop();
   };
 
   const toggleTuning = () => {
@@ -122,18 +176,21 @@ export default function TunePlayer({ abc }: { abc: string }) {
       const audioContext = abcjs.synth.activeAudioContext();
       await audioContext.resume();
       const synth = new abcjs.synth.CreateSynth();
+      const millisecondsPerMeasure = tune.millisecondsPerMeasure() * 100 / speed;
       const result = await synth.init({
         audioContext,
         visualObj: tune,
-        millisecondsPerMeasure: tune.millisecondsPerMeasure() * 100 / speed,
+        millisecondsPerMeasure,
         options: {
           program: acousticGuitarSteel,
           midiTranspose: -12 + (tuneUp ? 1 : 0),
           onEnded: () => {
             if (operation === operationRef.current) {
+              stopTiming();
               synthRef.current = null;
               restoreAudioSession();
               setStatus('ready');
+              onPlaybackStop();
             }
           },
         },
@@ -148,11 +205,32 @@ export default function TunePlayer({ abc }: { abc: string }) {
       if (operation !== operationRef.current) {
         return;
       }
+      if (visualTuneRef.current) {
+        timingRef.current = new abcjs.TimingCallbacks(visualTuneRef.current, {
+          qpm: Math.round(tune.getBeatsPerMeasure() / millisecondsPerMeasure * 60000),
+          eventCallback: (event) => {
+            if (event?.measureStart && event.left === null) {
+              return;
+            }
+            const timings = timingRef.current?.noteTimings;
+            const nextLine = event && timings?.find((next) =>
+              next.type === 'event' && next.milliseconds > event.milliseconds
+              && next.line !== event.line && next.top != null && next.height != null,
+            );
+            const nextMeasure = event && timings ? getNextMeasure(timings, event) : undefined;
+            onPlaybackEvent(event, nextLine || undefined, nextMeasure);
+          },
+        });
+      }
       synth.start();
       synthRef.current = synth;
+      timingRef.current?.start();
       setStatus('playing');
     } catch (cause) {
       if (operation === operationRef.current) {
+        stopTiming();
+        synthRef.current?.stop();
+        synthRef.current = null;
         restoreAudioSession();
         console.error('Unable to play tune:', cause);
         setStatus('error');
