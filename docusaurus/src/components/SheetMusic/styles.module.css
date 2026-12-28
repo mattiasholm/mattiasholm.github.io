@@ -83,6 +83,18 @@ pre.abc {
   color: var(--ifm-color-primary);
 }
 
+.downloadButton {
+  color: var(--ifm-link-color);
+  font: inherit;
+  text-decoration: var(--ifm-link-decoration);
+  transition: color var(--ifm-transition-fast) var(--ifm-transition-timing-default);
+}
+
+.downloadButton:hover {
+  color: var(--ifm-link-hover-color);
+  text-decoration: var(--ifm-link-hover-decoration);
+}
+
 .player {
   display: flex;
   flex: 1;

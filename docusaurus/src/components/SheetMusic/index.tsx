@@ -29,7 +29,7 @@ function renderAbc(abc: string, event: NoteTimingEvent | null): React.ReactNode 
   return parts;
 }
 
-export default function SheetMusic({ abc }: { abc: string }) {
+export default function SheetMusic({ abc, downloadUrl }: { abc: string; downloadUrl: string }) {
   const musicRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const abcRef = useRef<HTMLElement>(null);
@@ -39,7 +39,10 @@ export default function SheetMusic({ abc }: { abc: string }) {
   const lastHorizontalMeasure = useRef<string | null>(null);
   const lastLineTop = useRef<number | null>(null);
   const hasAutoScrolled = useRef(false);
+  const downloadInProgress = useRef(false);
   const [error, setError] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [preparingDownload, setPreparingDownload] = useState(false);
   const [showAbc, setShowAbc] = useState(false);
   const [visualTune, setVisualTune] = useState<TuneObject | null>(null);
   const [playback, setPlayback] = useState<{
@@ -56,6 +59,73 @@ export default function SheetMusic({ abc }: { abc: string }) {
     scrollRef.current?.scrollTo({ left: 0, behavior });
     window.scrollTo({ top: 0, behavior });
   }, []);
+  const handleDownloadPdf = async () => {
+    if (downloadInProgress.current) {
+      return;
+    }
+    downloadInProgress.current = true;
+    setDownloadError(null);
+    setPreparingDownload(true);
+    const container = document.createElement('div');
+    container.style.cssText = 'position:fixed;left:-10000px;top:0;width:190mm;color:black;background:white;';
+    document.body.append(container);
+    try {
+      const [abcjs, { jsPDF }, { svg2pdf }] = await Promise.all([
+        import('abcjs'),
+        import('jspdf'),
+        import('svg2pdf.js'),
+      ]);
+      const [tune] = abcjs.renderAbc(container, abc, {
+        responsive: 'resize',
+        selectTypes: false,
+        oneSvgPerLine: true,
+        tablature: [{ instrument: 'violin' }],
+      });
+      const sections = [...container.querySelectorAll('svg')];
+      if (!tune || sections.length === 0) {
+        throw new Error('Unable to render sheet music for PDF.');
+      }
+
+      const pdf = new jsPDF({ format: 'a4', unit: 'mm' });
+      pdf.setProperties({ title: tune.metaText.title || 'Sheet music' });
+      const margin = 10;
+      const pageWidth = pdf.internal.pageSize.getWidth() - 2 * margin;
+      const pageHeight = pdf.internal.pageSize.getHeight() - 2 * margin;
+      let y = margin;
+      for (const section of sections) {
+        const viewBox = section.viewBox.baseVal;
+        const bounds = section.getBBox();
+        const left = Math.min(viewBox.x, bounds.x - 1);
+        const top = Math.min(viewBox.y, bounds.y - 1);
+        const right = Math.max(viewBox.x + viewBox.width, bounds.x + bounds.width + 1);
+        const bottom = Math.max(viewBox.y + viewBox.height, bounds.y + bounds.height + 1);
+        const width = right - left;
+        const height = bottom - top;
+        if (!(width > 0 && height > 0)) {
+          throw new Error('Invalid sheet music dimensions.');
+        }
+        section.setAttribute('viewBox', `${left} ${top} ${width} ${height}`);
+        const scale = Math.min(pageWidth / width, pageHeight / height);
+        const sectionWidth = width * scale;
+        const sectionHeight = height * scale;
+        if (y + sectionHeight > margin + pageHeight + 0.001) {
+          pdf.addPage();
+          y = margin;
+        }
+        await svg2pdf(section, pdf, { x: margin, y, width: sectionWidth, height: sectionHeight });
+        y += sectionHeight;
+      }
+      const fileName = decodeURIComponent(downloadUrl.split('/').at(-1) ?? 'tune.abc').replace(/\.abc$/i, '.pdf');
+      pdf.save(fileName);
+    } catch (cause) {
+      console.error('Unable to create sheet music PDF:', cause);
+      setDownloadError('Unable to create the PDF download.');
+    } finally {
+      container.remove();
+      downloadInProgress.current = false;
+      setPreparingDownload(false);
+    }
+  };
 
   useLayoutEffect(() => {
     const code = abcRef.current;
@@ -289,6 +359,13 @@ export default function SheetMusic({ abc }: { abc: string }) {
         </div>
       </div>
       {showAbc && <pre className={styles.abc}><code ref={abcRef}>{renderAbc(abc, playbackEvent)}</code></pre>}
+      <br />
+      <p>
+        {showAbc
+          ? <a href={downloadUrl} download>Download ABC</a>
+          : <button type='button' className={`clean-btn ${styles.downloadButton}`} onClick={handleDownloadPdf} aria-disabled={preparingDownload}>Download PDF</button>}
+      </p>
+      {downloadError && !showAbc && <p role='alert'>{downloadError}</p>}
     </>
   );
 }

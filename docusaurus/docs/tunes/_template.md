@@ -1,6 +1,3 @@
 import SheetMusic from '@site/src/components/SheetMusic';
 
-<SheetMusic abc={{{ABC_JSON}}} />
-
-<br />
-<p><a href="{{DOWNLOAD_URL}}" download>Download ABC</a></p>
+<SheetMusic abc={{{ABC_JSON}}} downloadUrl="{{DOWNLOAD_URL}}" />
